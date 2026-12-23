@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>K-Auction Master</title>
+
+  <!-- PWA 매니페스트 & 테마 설정 -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <!-- iOS 홈 화면 추가 대응 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="K-Auction" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #0f172a;
+      /* 모바일 당겨서 새로고침으로 인한 입력 데이터 유실 방지 */
+      overscroll-behavior: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+    }
+
+    .app-shell {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+      background-color: #0f172a;
+    }
+
+    #gasFrame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      background-color: #f1f5f9;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    #gasFrame.loaded {
+      opacity: 1;
+    }
+
+    /* GAS 콜드스타트 대기용 스플래시 로더 */
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: linear-gradient(160deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    #splash.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .logo-badge {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: #2563eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.35);
+    }
+
+    .title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .spinner {
+      width: 26px;
+      height: 26px;
+      margin-top: 6px;
+      border: 3px solid rgba(255, 255, 255, 0.2);
+      border-top-color: #60a5fa;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    #fallbackBox {
+      display: none;
+      margin-top: 14px;
+      text-align: center;
+    }
+
+    #fallbackBox.show {
+      display: block;
+    }
+
+    .fallback-msg {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 10px;
+    }
+
+    .fallback-btn {
+      display: inline-block;
+      padding: 10px 18px;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <!-- 스플래시 로딩 화면 -->
+  <div id="splash" aria-live="polite">
+    <div class="logo-badge">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m14 13-7.5 7.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L11 10"/>
+        <path d="m16 16 6-6"/>
+        <path d="m8 8 6-6"/>
+        <path d="m9 7 8 8"/>
+        <path d="m21 11-8-8"/>
+      </svg>
+    </div>
+    <div class="title">K-Auction Master</div>
+    <div class="subtitle">한국 부동산 법원경매 분석 · 수익률 역산</div>
+    <div class="spinner" aria-hidden="true"></div>
+
+    <div id="fallbackBox">
+      <p class="fallback-msg">로딩이 지연되거나 로그인이 필요하신가요?</p>
+      <a id="directOpenLink" class="fallback-btn" href="#" target="_blank" rel="noopener noreferrer">브라우저에서 직접 열기</a>
+    </div>
+  </div>
+
+  <!-- 전체화면 GAS iframe 컨테이너 -->
+  <div class="app-shell">
+    <iframe
+      id="gasFrame"
+      title="K-Auction Master"
+      allow="clipboard-write; clipboard-read"
+      allowfullscreen
+    ></iframe>
+  </div>
+
+  <script>
+    // =========================================================================
+    // [필수 수정] Apps Script 배포 후 발급된 웹 앱 URL(/exec)을 입력하세요.
+    // =========================================================================
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwFhL6Or0J4yghaBS8Y_O8FxRf8lgPBsKPjFmfZK2DH4_a9SVrC-hUQ3089BU4ovtxb/exec';
+
+    const iframe = document.getElementById('gasFrame');
+    const splash = document.getElementById('splash');
+    const fallbackBox = document.getElementById('fallbackBox');
+    const directOpenLink = document.getElementById('directOpenLink');
+
+    directOpenLink.href = GAS_WEB_APP_URL;
+
+    // 7초 이상 로딩되지 않으면 직접 열기 버튼 노출
+    const fallbackTimer = setTimeout(() => {
+      fallbackBox.classList.add('show');
+    }, 7000);
+
+    iframe.addEventListener('load', () => {
+      clearTimeout(fallbackTimer);
+      iframe.classList.add('loaded');
+      splash.classList.add('hidden');
+    });
+
+    // URL 파라미터가 있으면 GAS로 그대로 전달
+    const queryString = window.location.search || '';
+    iframe.src = GAS_WEB_APP_URL + queryString;
+
+    // PWA 설치 조건 충족용 Service Worker 등록
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Service Worker 등록 실패:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
