@@ -1,0 +1,20 @@
+{
+  "name": "K-Auction Master - 한국 부동산 법원경매 분석",
+  "short_name": "K-Auction",
+  "description": "대한민국 법원경매 권리분석, 보수적 급매가 기반 입찰가 역산, 실거래가 조회 및 D-Day 관리 앱",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "ko-KR",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
