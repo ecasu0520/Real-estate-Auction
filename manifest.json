@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "K-Auction Master - 한국 부동산 법원경매 분석",
-  "short_name": "K-Auction",
+  "name": "정상법원경매 - 한국 부동산 법원경매 분석",
+  "short_name": "정상법원경매",
   "description": "대한민국 법원경매 권리분석, 보수적 급매가 기반 입찰가 역산, 실거래가 조회 및 D-Day 관리 앱",
   "start_url": "./index.html",
   "scope": "./",
